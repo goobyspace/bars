@@ -1,34 +1,13 @@
 local _, core = ...;
 
-local function configurePingableUnitFrame(frame, unit, isPlayer)
+local function configurePingableUnitFrame(frame, unit)
     frame.unit = unit;
     frame:SetAttribute("unit", unit);
     frame:SetAttribute("ping-receiver", true);
 
-    function frame:GetIsPingable()
-        return true;
-    end;
-
-    function frame:GetAllowRadialWheel()
-        return true;
-    end;
-
-    function frame:GetTargetInfo()
-        local guid = UnitGUID(self.unit);
-        -- if guid is secret in combat we do a generic ping instead
-        if issecretvalue and issecretvalue(guid) then
-            guid = nil;
-        end;
-
-        local targetInfo = {
-            guid = guid,
-        };
-
-        if isPlayer then
-            targetInfo.isPlayerResource = true;
-        end;
-
-        return targetInfo;
+    -- same mixin blizzard's own unit frames and nameplates use, the guid has to be passed through untouched even if secret
+    if PingableType_UnitFrameMixin then
+        Mixin(frame, PingableType_UnitFrameMixin);
     end;
 end;
 
@@ -68,7 +47,7 @@ function core:InitializeBarFrames()
         core:SetPixelSize(playerFrame, core.width, core.playerHeight);
         core:SetPixelPoint(playerFrame, "BOTTOM", UIParent, "CENTER", 0, core.playerFrameY);
         core:SnapToPixelGrid(playerFrame);
-        configurePingableUnitFrame(playerFrame, "player", true);
+        configurePingableUnitFrame(playerFrame, "player");
 
         playerFrame.click = CreateFrame("Button", "PlayerFrameClick", playerFrame, "SecureActionButtonTemplate");
         playerFrame.click:SetPoint("CENTER");
@@ -85,7 +64,7 @@ function core:InitializeBarFrames()
         playerFrame.click:SetAttribute("type1", "target");
         playerFrame.click:SetAttribute("type2", "togglemenu");
         playerFrame.click:RegisterForClicks("AnyUp", "AnyDown");
-        configurePingableUnitFrame(playerFrame.click, "player", true);
+        configurePingableUnitFrame(playerFrame.click, "player");
         core:AddUnitTooltip(playerFrame.click, "player");
 
         local widgets = core:CreateWidgets(playerFrame);

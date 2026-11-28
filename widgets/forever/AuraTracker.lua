@@ -8,7 +8,6 @@ local iconHeight = core.auraTrackerLayout.iconHeight;
 local slotCount = core.auraTrackerLayout.slotCount;
 local minIconSpacing = core.auraTrackerLayout.minIconSpacing;
 local enchantUpdateInterval = 0.1;
-local gcdSpellID = 61304;
 
 local function resolveSpellID(spell)
     if type(spell) == "number" then
@@ -61,6 +60,13 @@ end;
 
 local function isAllowedInCurrentForm(entry, currentForm)
     return not entry.forms or entry.forms[currentForm] == true;
+end;
+
+local function isHiddenByKnownSpell(entry)
+    for _, spellID in ipairs(resolveSpellIDs(entry.hideIfKnownSpellIDs)) do
+        if isSpellKnown(spellID) then return true; end;
+    end;
+    return false;
 end;
 
 local function addSpellTooltip(button, getSpellID)
@@ -163,8 +169,9 @@ local function updateGCD(button)
     local layer = button.gcdCooldown;
     if not layer then return; end;
 
-    local info = C_Spell.GetSpellCooldown(gcdSpellID);
-    local duration = info and info["isActive"] and C_Spell.GetSpellCooldownDuration(gcdSpellID);
+    local info, sourceSpellID, fromReference = core:ReadGCD();
+    local active = info and info["isActive"] and (not fromReference or info["isOnGCD"]);
+    local duration = active and C_Spell.GetSpellCooldownDuration(sourceSpellID);
     if duration then
         layer:SetCooldownFromDurationObject(duration, true);
     else
@@ -210,7 +217,20 @@ local function createAuraLayer(button, entry)
             auraButton.auraText:SetPoint("CENTER", 0, 0);
             core:SetBarFont(auraButton.auraText, entry.displayTextSize or 8);
             if entry.displayCharges then
-                auraButton:SetApplicationCount(auraButton.auraText);
+                local applicationCountOptions;
+                if entry.displaySingleCharge then
+                    local formatter = C_StringUtil.CreateNumericRuleFormatter();
+                    formatter:SetBreakpoints({
+                        {
+                            threshold = 0,
+                            step = 1,
+                            rounding = Enum.NumericRuleFormatRounding.Down,
+                            format = "%d",
+                        },
+                    });
+                    applicationCountOptions = { formatter = formatter };
+                end;
+                auraButton:SetApplicationCount(auraButton.auraText, applicationCountOptions);
             else
                 local durationTextOptions;
                 if entry.textNoSeconds then
@@ -240,6 +260,52 @@ local function createAuraLayer(button, entry)
         initializeFrame = initializeAuraFrame,
     });
     button.auraContainer = container;
+    if entry.groupAuraOutOfCombat then
+        button.groupAuraSpellIDs = includeSpellIDs;
+        button.groupAuraUnit = entry.auraUnit;
+    end;
+end;
+
+local function hasTrackedAura(unit, button)
+    local hasSecretAura = false;
+    for _, aura in ipairs(C_UnitAuras.GetUnitAuras(unit, button.entry.auraFilter)) do
+        if issecretvalue(aura) or issecretvalue(aura.spellId) then
+            hasSecretAura = true;
+        elseif button.groupAuraSpellIDs[aura.spellId] then
+            return true;
+        end;
+    end;
+    if not hasSecretAura then return false; end;
+end;
+
+local function updateGroupAura(button, forceRefresh, combatStarted)
+    -- in combat the tracked unit stays as is, the cooldown just ticks down
+    if combatStarted or InCombatLockdown() or (C_Secrets and C_Secrets.ShouldAurasBeSecret()) then return; end;
+
+    local unit = button.entry.auraUnit;
+    if IsInRaid() or IsInGroup() then
+        local playerHasAura = hasTrackedAura(unit, button);
+        if playerHasAura == false then
+            local inRaid = IsInRaid();
+            local prefix = inRaid and "raid" or "party";
+            local count = inRaid and GetNumGroupMembers() or GetNumSubgroupMembers();
+            for index = 1, count do
+                local candidate = prefix .. index;
+                if UnitExists(candidate) and UnitIsVisible(candidate) and hasTrackedAura(candidate, button) then
+                    unit = candidate;
+                    break;
+                end;
+            end;
+        end;
+    end;
+
+    if unit ~= button.groupAuraUnit then
+        button.groupAuraUnit = unit;
+        button.auraContainer:SetUnit(unit);
+        button.auraContainer:UpdateAllAuras();
+    elseif forceRefresh then
+        button.auraContainer:UpdateAllAuras();
+    end;
 end;
 
 local function createEnchantLayer(button, entry)
@@ -382,7 +448,21 @@ local function updateBaseState(button, activeOverlays)
             end;
         end;
     end;
-    setGlowShown(button, activationGlow or entry.usableGlow and usable and not onCooldown or false);
+    local usableGlow = false;
+    if entry.usableGlow then
+        if entry.usability then
+            usableGlow = usable and not onCooldown;
+        else
+            local cooldownInfo = C_Spell.GetSpellCooldown(spellID);
+            local offCooldown = cooldownInfo and (not cooldownInfo.isActive or cooldownInfo.isOnGCD);
+            usableGlow = offCooldown and UnitAffectingCombat("player");
+        end;
+    end;
+    if usableGlow and entry.targetCastingGlow then
+        usableGlow = UnitExists("target") and (UnitCastingInfo("target") or UnitChannelInfo("target")) ~= nil;
+    end;
+    local otherGlow = activationGlow or usableGlow or false;
+    setGlowShown(button, otherGlow);
     updateGCD(button);
     updateWeaponEnchant(button);
 end;
@@ -430,7 +510,9 @@ function core:CreateAuraTracker(parent, options)
             if button.enchantLayer then
                 button.enchantLayer.icon:SetTexture(spellID and C_Spell.GetSpellTexture(spellID));
             end;
-            button:SetShown(knownSpellID ~= nil and isAllowedInCurrentForm(button.entry, currentForm));
+            button:SetShown((knownSpellID ~= nil or button.entry.showWithoutKnownSpell)
+                and isAllowedInCurrentForm(button.entry, currentForm)
+                and not isHiddenByKnownSpell(button.entry));
 
             if knownSpellID and button.entry.activationGlow then
                 local succeeded, overlayed = pcall(C_SpellActivationOverlay.IsSpellOverlayed, knownSpellID);
@@ -453,13 +535,38 @@ function core:CreateAuraTracker(parent, options)
     frame:RegisterEvent("UPDATE_SHAPESHIFT_FORM");
     frame:RegisterEvent("PLAYER_TARGET_CHANGED");
     frame:RegisterEvent("SPELL_UPDATE_COOLDOWN");
+    frame:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player");
     frame:RegisterEvent("SPELL_UPDATE_USABLE");
     frame:RegisterEvent("CURRENT_SPELL_CAST_CHANGED");
     frame:RegisterEvent("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW");
     frame:RegisterEvent("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE");
     frame:RegisterUnitEvent("UNIT_POWER_FREQUENT", "player");
     frame:RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player");
+    frame:RegisterUnitEvent("UNIT_SPELLCAST_START", "target");
+    frame:RegisterUnitEvent("UNIT_SPELLCAST_STOP", "target");
+    frame:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_START", "target");
+    frame:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_STOP", "target");
+    frame:RegisterUnitEvent("UNIT_SPELLCAST_INTERRUPTED", "target");
     frame:RegisterEvent("WEAPON_ENCHANT_CHANGED");
+
+    local hasGroupAura = false;
+    local hasCombatGlow = false;
+    for _, button in ipairs(buttons) do
+        if button.groupAuraSpellIDs then
+            hasGroupAura = true;
+        end;
+        if button.entry.usableGlow and not button.entry.usability then hasCombatGlow = true; end;
+    end;
+    if hasCombatGlow then
+        frame:RegisterEvent("PLAYER_REGEN_DISABLED");
+        frame:RegisterEvent("PLAYER_REGEN_ENABLED");
+    end;
+    if hasGroupAura then
+        frame:RegisterEvent("GROUP_ROSTER_UPDATE");
+        frame:RegisterEvent("PLAYER_REGEN_DISABLED");
+        frame:RegisterEvent("PLAYER_REGEN_ENABLED");
+        frame:RegisterEvent("UNIT_AURA");
+    end;
 
     -- imbue expiry fires no event, so poll while any enchant entry exists
     local enchantElapsed = 0;
@@ -478,6 +585,18 @@ function core:CreateAuraTracker(parent, options)
     end;
 
     frame:SetScript("OnEvent", function(_, event, spellID)
+        if hasGroupAura and (event == "GROUP_ROSTER_UPDATE" or event == "PLAYER_ENTERING_WORLD"
+            or event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED"
+            or event == "UNIT_AURA" and not InCombatLockdown()
+                and not issecretvalue(spellID) and type(spellID) == "string"
+                and (spellID == "player" or spellID:match("^party%d+$") or spellID:match("^raid%d+$"))) then
+            for _, button in ipairs(buttons) do
+                if button.groupAuraSpellIDs then
+                    updateGroupAura(button, event == "GROUP_ROSTER_UPDATE" or event == "PLAYER_ENTERING_WORLD",
+                        event == "PLAYER_REGEN_DISABLED");
+                end;
+            end;
+        end;
         if event == "SPELL_ACTIVATION_OVERLAY_GLOW_SHOW" then
             activeOverlays[spellID] = true;
         elseif event == "SPELL_ACTIVATION_OVERLAY_GLOW_HIDE" then
@@ -498,6 +617,11 @@ function core:CreateAuraTracker(parent, options)
 
     layout();
     updateVisibility();
+    if hasGroupAura then
+        for _, button in ipairs(buttons) do
+            if button.groupAuraSpellIDs then updateGroupAura(button); end;
+        end;
+    end;
     updateAll();
     return frame;
 end;

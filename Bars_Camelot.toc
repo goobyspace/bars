@@ -22,6 +22,7 @@ config/ColourConfig.lua
 config/LayoutConfig.lua
 config/forever/AuraTrackerConfig.lua
 config/forever/CooldownTrackerConfig.lua
+config/forever/SpellWidgetsConfig.lua
 config/TrackersConfig.lua
 utils/Debug.lua
 

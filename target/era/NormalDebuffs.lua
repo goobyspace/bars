@@ -32,6 +32,8 @@ local function updateButton(button, auraData)
     core:UpdateAuraCooldown(button, auraData);
     button.expirationTime = auraData.duration and auraData.duration > 0 and auraData.expirationTime or nil;
     updateDuration(button);
+    local applications = auraData.applications or 0;
+    button.stackText:SetText(applications > 1 and applications or "");
 
     for _, border in ipairs(button.borders) do
         local dispelName = auraData.dispelName;

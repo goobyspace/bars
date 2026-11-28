@@ -52,9 +52,9 @@ function core:CreateAuraDurationFormatter()
     return formatter;
 end;
 
-function core:InitializeAuraDurationText(button, parent)
+function core:InitializeAuraDurationText(button, parent, yOffset)
     button.durationText = parent:CreateFontString(nil, "OVERLAY");
-    button.durationText:SetPoint("CENTER");
+    core:SetPixelPoint(button.durationText, "CENTER", parent, "CENTER", 0, yOffset);
     core:SetBarFont(button.durationText, 12);
 end;
 
@@ -96,7 +96,11 @@ function core:InitializeTrackedDebuffButton(button)
     button.cooldown:SetDrawEdge(false);
 
     local borders, borderFrame = core:CreateEdgeBorders(button, 2);
-    core:InitializeAuraDurationText(button, borderFrame);
+    core:InitializeAuraDurationText(button, borderFrame, 3 * core.pixel);
+
+    button.stackText = borderFrame:CreateFontString(nil, "OVERLAY");
+    core:SetPixelPoint(button.stackText, "BOTTOMRIGHT", borderFrame, "BOTTOMRIGHT", -2 * core.pixel, 2 * core.pixel);
+    core:SetBarFont(button.stackText, 10);
 
     return borders;
 end;

@@ -92,6 +92,7 @@ function core:CreateTargetTargetHPBar(parent)
     frame:RegisterUnitEvent("UNIT_THREAT_LIST_UPDATE", "targettarget");
     frame:RegisterEvent("UPDATE_FACTION");
     frame:RegisterUnitEvent("UNIT_TARGET", "target");
+    frame:RegisterUnitEvent("UNIT_NAME_UPDATE", "targettarget");
     frame:RegisterUnitEvent("PLAYER_TARGET_DIED");
     frame:RegisterEvent("PET_BATTLE_OPENING_START");
     frame:RegisterEvent("PET_BATTLE_CLOSE");

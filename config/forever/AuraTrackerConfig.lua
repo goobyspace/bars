@@ -6,20 +6,24 @@ if not core.isForever then return; end;
 --     name = "Example",
 --     slot = 1,
 --     knownSpellIDs = { 123 }, -- spell IDs or spell names in the client's locale
+--     hideIfKnownSpellIDs = { 123 }, -- hides the icon while any of these spells is learned
 --     spellIDs = { 123, "Moonfire" },
 --     iconSpellID = 123, -- spell ID or spell name
 --     auraSpellIDs = { 123, "Moonfire" },
 --     auraUnit = "target", -- "player" or "target"
 --     auraFilter = "HARMFUL|PLAYER",
+--     groupAuraOutOfCombat = true, -- prefer the player, then check party or raid members outside combat
 --     weaponEnchant = "MAINHAND", -- "MAINHAND" or "OFFHAND"; tracks a weapon imbue instead of an aura
 --     enchantIDs = { 29 }, -- /dump C_Item.GetWeaponEnchantInfo(0), matches any imbue if you dont set any ID
 --     forms = { CAT = true }, -- allowed form keys
 --     currentStance = true, -- shows the icon of the active stance or form, needs no spell IDs
+--     showWithoutKnownSpell = true, -- show an aura tracker that does not require a learned spell
 --     rangeCheck = true,
 --     displayText = true,
 --     textNoSeconds = true, -- show raw duration numbers without the "s" suffix
 --     displayTextSize = 12,
 --     displayCharges = true, -- show aura applications instead of duration text
+--     displaySingleCharge = true, -- show "1" when an aura has one application
 --     auraGlow = true,
 --     spellCooldown = true,
 --     showGCD = true, -- shows the global cooldown swipe on top of the icon, works without spellCooldown
@@ -27,9 +31,10 @@ if not core.isForever then return; end;
 --     grayOnCooldown = true, -- desaturate the icon while the spell is on cooldown
 --     activationGlow = true,
 --     usableGlow = true,
+--     targetCastingGlow = true, -- narrows usableGlow to only while the target is casting or channeling
 -- },
 
-local humanOrMoonkin = { [0] = true, MOONKIN = true };
+local humanOrMoonkin = { [0] = true, MOONKIN = true, TRAVEL = true, AQUATIC = true };
 
 core.foreverAuraTracker = {
     DRUID = {
@@ -58,14 +63,60 @@ core.foreverAuraTracker = {
             showGCD = true,
         },
         {
+            name = "Revelation",
+            slot = 3,
+            iconSpellID = 1323400,
+            auraSpellIDs = { 1323400 },
+            auraUnit = "player",
+            auraFilter = "HELPFUL",
+            forms = humanOrMoonkin,
+            showWithoutKnownSpell = true,
+            hideIfKnownSpellIDs = { 18562 },
+            auraGlow = true,
+            displayText = true,
+        },
+        {
+            name = "Elune's Light",
+            slot = 5,
+            spellIDs = { 1259799 },
+            auraSpellIDs = { 1259799 },
+            auraUnit = "player",
+            auraFilter = "HELPFUL",
+            hideIfKnownSpellIDs = { 408120, 17116 },
+            spellCooldown = true,
+            usableGlow = true,
+            displayText = true,
+        },
+        {
             name = "Wild Growth",
-            slot = 4,
+            slot = 2,
             spellIDs = { 408120 },
+            hideIfKnownSpellIDs = { 5570, 24977, 24976, 24975, 24974, 24973 },
             usability = true,
             grayOnCooldown = true,
             spellCooldown = true,
             displayText = true,
             displayTextSize = 14,
+            showGCD = true,
+        },
+        {
+            name = "Wrath",
+            slot = 4,
+            spellIDs = { "Wrath" },
+            forms = humanOrMoonkin,
+            rangeCheck = true,
+            usability = true,
+            showGCD = true,
+        },
+        {
+            name = "Barkskin",
+            slot = 6,
+            spellIDs = { 22812 },
+            auraSpellIDs = { 22812 },
+            auraUnit = "player",
+            auraFilter = "HELPFUL",
+            spellCooldown = true,
+            displayText = true,
             showGCD = true,
         },
         {
@@ -79,7 +130,7 @@ core.foreverAuraTracker = {
         },
         {
             name = "Swiftmend",
-            slot = 5,
+            slot = 3,
             spellIDs = { 18562 },
             rangeCheck = true,
             usability = true,
@@ -89,7 +140,7 @@ core.foreverAuraTracker = {
         },
         {
             name = "Nature's Swiftness",
-            slot = 6,
+            slot = 5,
             spellIDs = { 17116 },
             auraSpellIDs = { 17116 },
             auraUnit = "player",
@@ -106,13 +157,14 @@ core.foreverAuraTracker = {
             auraSpellIDs = { 467, 782, 1075, 8914, 9756, 9910 },
             auraUnit = "player",
             auraFilter = "HELPFUL",
+            groupAuraOutOfCombat = true,
             displayText = true,
         },
         {
             name = "Mark of the Wild",
             slot = 8,
-            spellIDs = { 1126, 5232, 6756, 5234, 8907, 9884, 9885 },
-            auraSpellIDs = { 1126, 5232, 6756, 5234, 8907, 9884, 9885 },
+            spellIDs = { 1126, 5232, 6756, 5234, 8907, 9884, 9885, 21850 },
+            auraSpellIDs = { 1126, 5232, 6756, 5234, 8907, 9884, 9885, 21850 },
             auraUnit = "player",
             auraFilter = "HELPFUL",
             displayText = true,
@@ -128,30 +180,66 @@ core.foreverAuraTracker = {
             activationGlow = true,
         },
         {
-            name = "Rend",
+            name = "Revenge",
             slot = 2,
-            spellIDs = { 772, 6546, 6547, 6548, 11572, 11573, 11574 },
-            auraSpellIDs = { 772, 6546, 6547, 6548, 11572, 11573, 11574 },
-            auraUnit = "target",
-            auraFilter = "HARMFUL|PLAYER",
+            spellIDs = { 6572, 6574, 7379, 11600, 11601, 25288 },
+            forms = { DEFENSIVE = true },
             rangeCheck = true,
+            usability = true,
+            usableGlow = true,
+            spellCooldown = true,
+            showGCD = true,
             displayText = true,
+            displayTextSize = 14,
+        },
+        {
+            name = "Overpower",
+            slot = 2,
+            spellIDs = { 7384, 7887, 11584, 11585 },
+            forms = { BATTLE = true },
+            rangeCheck = true,
+            usability = true,
+            usableGlow = true,
+            spellCooldown = true,
+            showGCD = true,
+            displayText = true,
+            displayTextSize = 14,
         },
         {
             name = "Charge",
             slot = 3,
-            spellIDs = { 100 },
+            spellIDs = { 100, 6178, 11578, 1240288 },
             rangeCheck = true,
             usability = true,
+            spellCooldown = true,
             activationGlow = true,
+            displayText = true,
+            displayTextSize = 14,
+            showGCD = true,
         },
         {
             name = "Execute",
             slot = 4,
             spellIDs = { 5308, 20658, 20660, 20661, 20662 },
+            forms = { BATTLE = true, BERSERKER = true },
             rangeCheck = true,
             usability = true,
             usableGlow = true,
+        },
+        {
+            name = "Shield Block",
+            slot = 4,
+            spellIDs = { 2565 },
+            auraSpellIDs = { 2565 },
+            auraUnit = "player",
+            auraFilter = "HELPFUL",
+            forms = { DEFENSIVE = true },
+            auraGlow = true,
+            displayCharges = true,
+            displaySingleCharge = true,
+            usability = true,
+            spellCooldown = true,
+            displayTextSize = 14,
         },
         {
             name = "Shield Bash",
@@ -160,6 +248,11 @@ core.foreverAuraTracker = {
             rangeCheck = true,
             usability = true,
             usableGlow = true,
+            targetCastingGlow = true,
+            displayText = true,
+            displayTextSize = 14,
+            spellCooldown = true,
+            showGCD = true,
         },
         {
             name = "Demoralizing Shout",
@@ -183,6 +276,7 @@ core.foreverAuraTracker = {
             auraSpellIDs = { 6673, 5242, 6192, 11549, 11550, 11551, 25289 },
             auraUnit = "player",
             auraFilter = "HELPFUL",
+            usability = true,
             displayText = true,
         },
     },

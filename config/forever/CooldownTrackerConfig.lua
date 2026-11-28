@@ -24,6 +24,8 @@ core.foreverResourceTracker = {
         { spell = "Starfire" },
         { spell = "Moonfire" },
         { spell = "Hurricane" },
+        { spell = "Abolish Poison" },
+        { spell = "Remove Curse" },
     },
 };
 
@@ -31,6 +33,8 @@ core.foreverResourceTracker = {
 core.foreverCooldownTracker = {
     ALL = {
         { item = 6149 }, -- Greater Mana Potion
+        { item = 4365 },
+        { item = 216619 },
         { slot = "TRINKET1" },
         { slot = "TRINKET2" },
         { slot = "HEAD" },
@@ -51,6 +55,7 @@ core.foreverCooldownTracker = {
         -- racials
         { spell = 1259799 },
         { spell = 20580 },
+        { spell = 20594 },
     },
     DRUID = {
         { spell = 22812 }, -- Barkskin
@@ -63,5 +68,23 @@ core.foreverCooldownTracker = {
         { spell = 6795 },
         { spell = 16812 },
         { spell = 5215 },
+    },
+    WARRIOR = {
+        { spell = 402927 },
+        { spell = 2457 },
+        { spell = 6343 },
+        { spell = 2687 },
+        { spell = 71 },
+        { spell = 355 },
+        { spell = 6572 },
+        { spell = 2565 },
+        { spell = 694 },
+        { spell = 100 },
+        { spell = 676 },
+        { spell = 20230 },
+        { spell = 12975 },
+        { spell = 5246 },
+        { spell = 12809 },
+        { spell = 871 },
     },
 };

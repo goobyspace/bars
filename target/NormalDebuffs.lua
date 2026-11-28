@@ -33,9 +33,11 @@ function core:CreateNormalDebuffsFrame(parent)
             });
         end;
         button:SetDurationText(button.durationText, { textFormatter = durationFormatter });
+        button:SetApplicationCount(button.stackText);
     end;
 
     container:AddAuraGroup("PlayerDebuffs", debuffFilterString, {
+        candidateFilters = { excludeSpellIDs = { [1229451] = true } },
         initializeFrame = initializeFrame,
         maxFrameCount = maxDebuffs,
         layout = { layoutIndex = 1, elementSpacing = spacing },

@@ -7,6 +7,13 @@ core.colours = {
     transparentBlack = { r = 0, g = 0, b = 0, a = 0 },
     white = { r = 1, g = 1, b = 1, a = 1 },
     mouseoverBorder = { r = 115 / 255, g = 147 / 255, b = 235 / 255, a = 1 },
+    spellWidgetGlows = {
+        innervate = { r = 0.1, g = 0.45, b = 0.9 },
+        nightElfRacial = { r = 161 / 255, g = 113 / 255, b = 235 / 255 },
+        powerInfusion = { r = 1, g = 1, b = 1 },
+        barkskin = { r = 1, g = 0.5, b = 0 },
+        victoryRush = { r = 1, g = 0.75, b = 0.2 },
+    },
     castNormal = { r = 252 / 255, g = 140 / 255, b = 0 / 255 },
     castChannel = { r = 62 / 255, g = 198 / 255, b = 55 / 255 },
     castEmpower = { r = 5 / 255, g = 198 / 255, b = 102 / 255 },

@@ -121,6 +121,7 @@ function core:CreateTargetHPBar(parent)
     frame:RegisterEvent("UPDATE_FACTION");
     frame:RegisterUnitEvent("PLAYER_TARGET_DIED");
     frame:RegisterUnitEvent("UNIT_LEVEL", "target");
+    frame:RegisterUnitEvent("UNIT_NAME_UPDATE", "target");
     frame:RegisterEvent("PLAYER_LEVEL_UP");
     frame:RegisterEvent("PET_BATTLE_OPENING_START");
     frame:RegisterEvent("PET_BATTLE_CLOSE");

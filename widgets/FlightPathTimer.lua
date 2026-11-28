@@ -2,6 +2,8 @@ local _, core = ...;
 local colours = core.colours;
 local config = core.widgetConfig.flightPath;
 
+local isSecret = issecretvalue or function() return false; end;
+
 local function formatDuration(seconds)
     seconds = math.max(0, math.ceil(seconds));
     return format("%d:%02d", math.floor(seconds / 60), seconds % 60);
@@ -40,6 +42,7 @@ function core:CreateFlightPathTimer(parent)
     local selectionExpiresAt;
     local gossipNPC;
     local gossipName;
+    local gossipShownAt;
     local gossipOptions = {};
     local startedAt;
     local expectedDuration;
@@ -60,13 +63,20 @@ function core:CreateFlightPathTimer(parent)
 
     local function beginFlight()
         if startedAt or not UnitOnTaxi("player") then return; end;
-        if selectionExpiresAt and GetTime() > selectionExpiresAt then
+        local now = GetTime();
+        if selectionExpiresAt and now > selectionExpiresAt then
             pendingDestination = nil;
             pendingRoute = nil;
             selectedAt = nil;
         end;
         selectionExpiresAt = nil;
-        startedAt = selectedAt or GetTime();
+        -- scripted flights can start without any hooked selection call, so fall back to the npc we last talked to
+        if not pendingRoute and gossipNPC and gossipShownAt and now - gossipShownAt < config.gossipSelectionWindow then
+            pendingDestination = gossipName;
+            pendingRoute = "gossip:" .. gossipNPC;
+        end;
+        gossipShownAt = nil;
+        startedAt = selectedAt or now;
         expectedDuration = pendingRoute and (factionData[pendingRoute] or durations[pendingRoute]
             or oppositeFactionData[pendingRoute] or oppositeDurations[pendingRoute]) or nil;
         frame.name:SetText(pendingDestination or "Flight path");
@@ -107,10 +117,10 @@ function core:CreateFlightPathTimer(parent)
         pendingDestination = gossipName;
         pendingRoute = "gossip:" .. gossipNPC .. "\031" .. optionID;
         selectedAt = GetTime();
-        selectionExpiresAt = selectedAt + 10;
+        selectionExpiresAt = selectedAt + config.gossipSelectionWindow;
     end;
 
-    if core.isForever then
+    if core.isClassicRules then
         hooksecurefunc(C_GossipInfo, "SelectOption", selectGossipOption);
         if C_GossipInfo.SelectOptionByIndex then
             hooksecurefunc(C_GossipInfo, "SelectOptionByIndex", function(index)
@@ -131,9 +141,10 @@ function core:CreateFlightPathTimer(parent)
         elseif event == "GOSSIP_SHOW" then
             local guid = UnitGUID("npc");
             gossipName = UnitName("npc");
-            if guid and not issecretvalue(guid) then
+            gossipShownAt = GetTime();
+            if guid and not isSecret(guid) then
                 gossipNPC = guid:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)%-");
-            elseif gossipName and not issecretvalue(gossipName) then
+            elseif gossipName and not isSecret(gossipName) then
                 gossipNPC = gossipName;
             else
                 gossipNPC = nil;

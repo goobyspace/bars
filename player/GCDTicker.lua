@@ -43,13 +43,46 @@ local function resolveCandidate()
     end;
 end;
 
+-- a single reference spell can sit on its own cooldown and hide the gcd for every other cast,
+-- so forever checks the last few cast spells and uses whichever one is currently on the gcd
+local recentSpellIDs = {};
+local maxRecentSpells = 8;
+
+local castTracker = CreateFrame("Frame");
+castTracker:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player");
+castTracker:SetScript("OnEvent", function(_, _, _, _, spellID)
+    if not spellID or isSecret(spellID) then return; end;
+    candidateSpellID = spellID;
+    for index, recentID in ipairs(recentSpellIDs) do
+        if recentID == spellID then
+            table.remove(recentSpellIDs, index);
+            break;
+        end;
+    end;
+    table.insert(recentSpellIDs, 1, spellID);
+    recentSpellIDs[maxRecentSpells + 1] = nil;
+end);
+
 local function readGCD()
     local info = C_Spell.GetSpellCooldown(gcdSpellID);
+    if info and info.isActive ~= false then return info, gcdSpellID, false; end;
+    for _, recentID in ipairs(recentSpellIDs) do
+        local recentInfo = C_Spell.GetSpellCooldown(recentID);
+        if recentInfo and recentInfo.isActive and recentInfo.isOnGCD then
+            return recentInfo, recentID, true;
+        end;
+    end;
     if info then return info, gcdSpellID, false; end;
     if referenceSpellID then
         local refInfo = C_Spell.GetSpellCooldown(referenceSpellID);
         if refInfo then return refInfo, referenceSpellID, true; end;
     end;
+end;
+
+-- shared with the aura tracker, returns info, source spell id and whether the source is a reference spell
+function core:ReadGCD()
+    resolveCandidate();
+    return readGCD();
 end;
 
 function core:CreateGCDTicker(bar)
@@ -162,12 +195,8 @@ function core:CreateGCDTicker(bar)
     ticker.events:RegisterEvent("PLAYER_REGEN_ENABLED");
     ticker.events:RegisterEvent("SPELL_UPDATE_COOLDOWN");
     ticker.events:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player");
-    ticker.events:SetScript("OnEvent", function(_, event, _, _, spellID)
-        if event == "UNIT_SPELLCAST_SUCCEEDED" then
-            if spellID and not isSecret(spellID) then
-                candidateSpellID = spellID;
-            end;
-        elseif event == "PLAYER_REGEN_DISABLED" then
+    ticker.events:SetScript("OnEvent", function(_, event)
+        if event == "PLAYER_REGEN_DISABLED" then
             inCombat = true;
             dprint("entered combat");
         elseif event == "PLAYER_REGEN_ENABLED" then

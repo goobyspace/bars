@@ -86,6 +86,7 @@ core.widgetConfig = {
     flightPath = {
         updateInterval = 0.1,
         minimumLearnedDuration = 1,
+        gossipSelectionWindow = 30,
         icon = "Interface\\Icons\\INV_Misc_PocketWatch_02",
     },
 };
