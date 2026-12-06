@@ -133,6 +133,7 @@ local function createBaseIcon(parent, entry)
     if entry.spellCooldown then
         button.cooldown = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate");
         button.cooldown:SetAllPoints();
+        core:SetThickCooldownFont(button.cooldown);
         button.cooldown:SetDrawEdge(false);
 
         if entry.chargeCooldown then

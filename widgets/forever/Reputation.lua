@@ -110,7 +110,7 @@ local function openReputationTab()
 end;
 
 function core:CreateReputationBar(parent, experienceBar)
-    local frame = core:CreateSimpleStatusBar("PlayerReputationBar", parent, core.width, core.barBgHeight);
+    local frame = core:CreateSimpleStatusBar("PlayerReputationBar", parent, core.width, core.standardBarBgHeight);
     frame:EnableMouse(true);
     frame:Hide();
 

@@ -126,6 +126,7 @@ core.resourceData = {
         ECLIPSE = {
             talentSpellID = 408248,
             buffSpellID = 408255,
+            starfireSpellID = 2912,
             maxStacks = 4,
         },
         ENRAGE = {

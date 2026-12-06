@@ -87,4 +87,25 @@ core.foreverCooldownTracker = {
         { spell = 12809 },
         { spell = 871 },
     },
+    -- longest cooldowns first so the short ones popping in and out dont shuffle them around
+    HUNTER = {
+        { spell = 3045 },
+        { spell = 19574 },
+        { spell = 19577 },
+        { spell = 5384 },
+        -- every trap shares one cooldown, so one icon covers all of them
+        { spell = { 13795, 1499 } },
+        { spell = { 1513, 14326, 14327 } },
+        { spell = 19801 },
+        { spell = 1543 },
+        { spell = { 3034, 14279, 14280 } },
+        { spell = 5116 },
+        { spell = { 20736, 14274, 15629, 15630, 15631, 15632 } },
+        -- aimed shot shares multi-shot's cooldown and summon hawk shares arcane shot's
+        { spell = 2643 },
+        { spell = { 3044, 14281, 14282, 14283, 14284, 14285, 14286, 14287 } },
+        { spell = { 2973, 14260, 14261, 14262, 14263, 14264, 14265, 14266 } },
+        { spell = { 1495, 14269, 14270, 14271 } },
+        { spell = { 781, 14272, 14273 } },
+    },
 };

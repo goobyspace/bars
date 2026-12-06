@@ -58,6 +58,15 @@ local function getIconSpellID(entry, knownSpellID)
         or entry.spellIDs and resolveSpellID(entry.spellIDs[#entry.spellIDs]);
 end;
 
+local function getIconTexture(entry, knownSpellID)
+    if entry.iconItemID then
+        local icon = C_Item.GetItemIconByID(entry.iconItemID);
+        if icon then return icon; end;
+    end;
+    local spellID = getIconSpellID(entry, knownSpellID);
+    return spellID and C_Spell.GetSpellTexture(spellID);
+end;
+
 local function isAllowedInCurrentForm(entry, currentForm)
     return not entry.forms or entry.forms[currentForm] == true;
 end;
@@ -138,6 +147,7 @@ local function createBaseIcon(parent, entry)
     if entry.spellCooldown then
         button.cooldown = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate");
         button.cooldown:SetAllPoints();
+        core:SetThickCooldownFont(button.cooldown);
         button.cooldown:SetHideCountdownNumbers(not entry.displayText);
         button.cooldown:SetDrawEdge(false);
         button.cooldown:Hide();
@@ -394,6 +404,9 @@ end;
 
 -- returns whether the spell is on a real cooldown (not just the gcd)
 local function updateSpellCooldown(button)
+    -- item icon entries that only track an aura have no spell at all
+    if not button.spellID then return false; end;
+
     local info = C_Spell.GetSpellCooldown(button.spellID);
     local onCooldown = info and info["isActive"] and not info["isOnGCD"] or false;
     if not button.cooldown then return onCooldown; end;
@@ -506,9 +519,9 @@ function core:CreateAuraTracker(parent, options)
             end;
             local spellID = getIconSpellID(button.entry, knownSpellID);
             button.spellID = spellID;
-            button.icon:SetTexture(spellID and C_Spell.GetSpellTexture(spellID));
+            button.icon:SetTexture(getIconTexture(button.entry, knownSpellID));
             if button.enchantLayer then
-                button.enchantLayer.icon:SetTexture(spellID and C_Spell.GetSpellTexture(spellID));
+                button.enchantLayer.icon:SetTexture(getIconTexture(button.entry, knownSpellID));
             end;
             button:SetShown((knownSpellID ~= nil or button.entry.showWithoutKnownSpell)
                 and isAllowedInCurrentForm(button.entry, currentForm)

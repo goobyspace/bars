@@ -1,14 +1,11 @@
 local _, core = ...;
 
-local function configurePingableUnitFrame(frame, unit)
-    frame.unit = unit;
-    frame:SetAttribute("unit", unit);
-    frame:SetAttribute("ping-receiver", true);
-
-    -- same mixin blizzard's own unit frames and nameplates use, the guid has to be passed through untouched even if secret
-    if PingableType_UnitFrameMixin then
-        Mixin(frame, PingableType_UnitFrameMixin);
+-- the pinged unit is read from the unit attribute, dont mixin or set frame.unit ourselves or blizzard refuses to ping a secret guid
+local function withPingTemplate(templates)
+    if C_XMLUtil.GetTemplateInfo("PingableUnitFrameTemplate") then
+        return templates .. ", PingableUnitFrameTemplate";
     end;
+    return templates;
 end;
 
 function core:AddUnitTooltip(button, unit)
@@ -43,13 +40,13 @@ function core:InitializeBarFrames()
         disableBlizzardResourceFrame(ComboFrame);
         disableBlizzardResourceFrame(PlayerFrame.classPowerBar);
 
-        local playerFrame = CreateFrame("Frame", "PlayerFrameContainer", UIParent, "SecureHandlerStateTemplate");
+        local playerFrame = CreateFrame("Frame", "PlayerFrameContainer", UIParent, withPingTemplate("SecureHandlerStateTemplate"));
         core:SetPixelSize(playerFrame, core.width, core.playerHeight);
         core:SetPixelPoint(playerFrame, "BOTTOM", UIParent, "CENTER", 0, core.playerFrameY);
         core:SnapToPixelGrid(playerFrame);
-        configurePingableUnitFrame(playerFrame, "player");
+        playerFrame:SetAttribute("unit", "player");
 
-        playerFrame.click = CreateFrame("Button", "PlayerFrameClick", playerFrame, "SecureActionButtonTemplate");
+        playerFrame.click = CreateFrame("Button", "PlayerFrameClick", playerFrame, withPingTemplate("SecureActionButtonTemplate"));
         playerFrame.click:SetPoint("CENTER");
         core:SetPixelSize(playerFrame.click, core.width, core.playerHeight);
 
@@ -64,11 +61,9 @@ function core:InitializeBarFrames()
         playerFrame.click:SetAttribute("type1", "target");
         playerFrame.click:SetAttribute("type2", "togglemenu");
         playerFrame.click:RegisterForClicks("AnyUp", "AnyDown");
-        configurePingableUnitFrame(playerFrame.click, "player");
         core:AddUnitTooltip(playerFrame.click, "player");
 
         local widgets = core:CreateWidgets(playerFrame);
-        widgets:SetPoint("BOTTOM");
 
         local experienceBar = core:CreateExperienceBar(playerFrame);
         if experienceBar then
@@ -84,20 +79,25 @@ function core:InitializeBarFrames()
         core:SetPixelPoint(primaryResourceBar, "BOTTOM", playerFrame, "BOTTOM", 0, core.primaryBarOffset);
         core:SnapToPixelGrid(primaryResourceBar);
 
+        -- everything under the bars hangs off the primary bar instead of the frame, thick mode moves that bar around
+        core:SetPixelPoint(widgets, "BOTTOM", primaryResourceBar, "BOTTOM", 0, -core.primaryBarOffset);
+
         local secondaryResourceBar = core:CreateSecondaryBar(playerFrame);
         local tertiaryResourceBar = core:CreateTertiaryBar(playerFrame);
 
         local swingTimer = core.CreateSwingTimer and core:CreateSwingTimer(playerFrame);
 
         local castbar = core:CreatePlayerCastbar(playerFrame);
-        core:SetPixelPoint(castbar, "TOP", playerFrame, "BOTTOM", 0, core.playerCastbarOffsetY);
+        core:SetPixelPoint(castbar, "TOP", primaryResourceBar, "BOTTOM", 0,
+            core.playerCastbarOffsetY - core.primaryBarOffset);
 
         if core.CreateCooldownTracker then
             core:CreateCooldownTracker(playerFrame, castbar);
         end;
 
         local flightPathTimer = core:CreateFlightPathTimer(playerFrame);
-        core:SetPixelPoint(flightPathTimer, "TOP", playerFrame, "BOTTOM", 0, core.playerCastbarOffsetY);
+        core:SetPixelPoint(flightPathTimer, "TOP", primaryResourceBar, "BOTTOM", 0,
+            core.playerCastbarOffsetY - core.primaryBarOffset);
 
         core:CreateBreathBar(UIParent);
 
@@ -105,7 +105,7 @@ function core:InitializeBarFrames()
         local trackers;
         if core.CreateAuraTracker then
             auraTracker = core:CreateAuraTracker(playerFrame);
-            core:SetPixelPoint(auraTracker, "TOP", playerFrame, "BOTTOM", 0, -2);
+            core:SetPixelPoint(auraTracker, "TOP", primaryResourceBar, "BOTTOM", 0, -2 - core.primaryBarOffset);
             trackers = core:CreateTrackers(playerFrame, auraTracker);
         end;
 
@@ -122,7 +122,15 @@ function core:InitializeBarFrames()
         if core.CreateSpellWidgets then
             core:CreateSpellWidgets(hpBar, primaryResourceBar);
         end;
-        local petFrame = core:CreatePetFrame(playerFrame);
+
+        -- the stock template only sends a guid and the hp ping needs isPlayerResource, overriding is fine here since the player guid is never secret
+        local function playerPingInfo()
+            return { guid = UnitGUID("player"), isPlayerResource = hpBar:IsMouseOver() };
+        end;
+        playerFrame.GetTargetInfo = playerPingInfo;
+        playerFrame.click.GetTargetInfo = playerPingInfo;
+
+        local petFrame = core:CreatePetFrame(playerFrame, swingTimer);
 
         local secondaryShown = false;
         local tertiaryShown = false;
@@ -135,11 +143,21 @@ function core:InitializeBarFrames()
                 layoutPending = true;
             end;
 
-            local offset = core.primaryBarOffset + core.rowStep;
+            local primaryOffset = core.primaryBarOffset;
+            if core.thickMode then
+                -- the hp bar keeps its standard top, so the extra room a secondary bar needs opens up below it
+                if not secondaryShown then
+                    primaryOffset = primaryOffset + core.rowStep - core.standardRowStep;
+                end;
+                core:SetPixelPoint(primaryResourceBar, "BOTTOM", playerFrame, "BOTTOM", 0, primaryOffset);
+                core:SnapToPixelGrid(primaryResourceBar);
+            end;
+
+            local offset = primaryOffset + core.rowStep;
 
             if secondaryShown then
                 core:SetPixelPoint(secondaryResourceBar, "BOTTOM", playerFrame, "BOTTOM", 0,
-                    core.primaryBarOffset + core.rowStep);
+                    primaryOffset + core.rowStep);
                 offset = offset + core.rowStep;
             end;
 
@@ -222,13 +240,12 @@ function core:InitializeBarFrames()
         TargetFrame:SetScript("OnEvent", nil);
         TargetFrame:Hide();
 
-        local targetFrame = CreateFrame("Frame", "TargetFrameContainer", UIParent, "SecureHandlerStateTemplate");
+        local targetFrame = CreateFrame("Frame", "TargetFrameContainer", UIParent, withPingTemplate("SecureHandlerStateTemplate"));
         core:SetPixelSize(targetFrame, core.width, core.targetHeight);
         core:SetPixelPoint(targetFrame, "TOP", UIParent, "CENTER", 0, core.targetFrameY);
         core:SnapToPixelGrid(targetFrame);
-        configurePingableUnitFrame(targetFrame, "target");
 
-        targetFrame.click = CreateFrame("Button", "TargetFrameClick", targetFrame, "SecureActionButtonTemplate");
+        targetFrame.click = CreateFrame("Button", "TargetFrameClick", targetFrame, withPingTemplate("SecureActionButtonTemplate"));
         targetFrame.click:SetPoint("CENTER");
         core:SetPixelSize(targetFrame.click, core.width, core.targetHeight);
 
@@ -243,7 +260,6 @@ function core:InitializeBarFrames()
         targetFrame.click:SetAttribute("type1", "target");
         targetFrame.click:SetAttribute("type2", "togglemenu");
         targetFrame.click:RegisterForClicks("AnyUp", "AnyDown");
-        configurePingableUnitFrame(targetFrame.click, "target");
         core:AddUnitTooltip(targetFrame.click, "target");
 
         local hpBar = core:CreateTargetHPBar(targetFrame);

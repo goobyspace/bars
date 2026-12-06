@@ -22,7 +22,12 @@ function core:CreateBreathBar(parent)
     local frame = CreateFrame("Frame", "BarsBreathBar", parent);
     local width = core.width * config.widthFactor;
     core:SetPixelSize(frame, width, core.barBgHeight);
-    core:SetPixelPoint(frame, "CENTER", UIParent, "BOTTOM", 0, UIParent:GetHeight() * config.screenHeight);
+    if core.thickMode then
+        core:SetPixelPoint(frame, "TOP", UIParent, "BOTTOM", 0,
+            core:Snap(UIParent:GetHeight() * config.screenHeight) + core.standardBarBgHeight / 2);
+    else
+        core:SetPixelPoint(frame, "CENTER", UIParent, "BOTTOM", 0, UIParent:GetHeight() * config.screenHeight);
+    end;
     core:SnapToPixelGrid(frame);
 
     local bars = {};

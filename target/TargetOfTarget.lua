@@ -1,6 +1,7 @@
 local _, core = ...;
 
 local frame = nil;
+local requestedCharacterID;
 
 local function updateBar()
     if not frame or not frame:IsShown() then return; end;
@@ -8,6 +9,17 @@ local function updateBar()
     local isPlayer = UnitIsPlayer("targettarget");
     local threat = UnitThreatSituation("player", "targettarget");
     local reactionColour = not isPlayer and core:GetUnitReactionColor("targettarget");
+    if core.TRP then
+        local characterID = isPlayer and UnitIsHumanPlayer("targettarget") and
+            TRP3_NameUtil.GetQualifiedName("targettarget") or nil;
+        if characterID ~= requestedCharacterID then
+            requestedCharacterID = characterID;
+            if characterID then
+                TRP3_API.r.sendQuery(characterID);
+                TRP3_API.r.sendMSPQuery(characterID);
+            end;
+        end;
+    end;
     if isPlayer then
         if not core:SetTRPUnitColor(frame.bar, "targettarget") then
             local _, name = UnitClass("targettarget");
@@ -105,9 +117,14 @@ function core:CreateTargetTargetHPBar(parent)
         updateBar();
     end);
 
+    frame:HookScript("OnHide", function()
+        requestedCharacterID = nil;
+    end);
+
     if core.TRP then
         TRP3_API.RegisterCallback(TRP3_Addon, TRP3_Addon.Events.REGISTER_DATA_UPDATED, function(_, characterID)
-            if UnitIsPlayer("targettarget") and characterID == TRP3_NameUtil.GetQualifiedName("targettarget") then
+            if UnitIsPlayer("targettarget") and
+                (not characterID or characterID == TRP3_NameUtil.GetQualifiedName("targettarget")) then
                 updateBar();
             end;
         end);

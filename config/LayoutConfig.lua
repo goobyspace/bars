@@ -1,5 +1,7 @@
 local _, core = ...;
 
+core.thickMode = false; -- enabled automatically for alora moonsong on forever
+
 function core:InitializeLayout()
     core.pixel = core:GetPixelUnit();
     core.barHeight = 10 * core.pixel;
@@ -36,6 +38,35 @@ function core:InitializeLayout()
 
         -- castbar sits centered between the aura tracker (-2 below the player frame) and the cooldown tracker
         core.playerCastbarOffsetY = -2 - core.auraTrackerLayout.iconHeight + core.cooldownTrackerLayout.offsetY;
+    end;
+
+    core.standardBarBgHeight = core.barBgHeight;
+    core.standardRowStep = core.rowStep;
+    core.standardPlayerHeight = core.playerHeight;
+
+    if core.thickMode then
+        local playerTop = core.playerFrameY + core.playerHeight;
+        local targetHeight = core.targetHeight;
+        local targetCastbarOffsetY = core.targetCastbarOffsetY;
+
+        core.barHeight = 16 * core.pixel;
+        core.barBgHeight = core.barHeight + 2 * core.pixel;
+        core.fontScale = 1.8;
+        core.barGrowth = core.barBgHeight - 5 * core.pixel;
+        core.labelAboveBar = 10 * core.fontScale + core.barGrowth / 2;
+        core.labelBelowBar = -(8 * core.fontScale + core.barGrowth / 2);
+        core.rowStep = core.barBgHeight + core.rowGap;
+        core.targetResourceRowOffset = core.targetHpRowOffset - core.barBgHeight - core.rowGap;
+        -- only the primary, secondary and hp rows get extra room, the spare rows above hp keep their standard space so the gap to the target doesnt grow
+        core.playerHeight = core.standardPlayerHeight + 3 * (core.rowStep - core.standardRowStep);
+        core.targetHeight = core:EvenPixels(-core.targetResourceRowOffset + core.barBgHeight + 2 * core.pixel);
+
+        if core.isForever then
+            core.targetCastbarOffsetY = core.labelBelowBar - 4 * core.pixel;
+            playerTop = playerTop - (core.targetHeight - targetHeight)
+                + core.targetCastbarOffsetY - targetCastbarOffsetY;
+        end;
+        core.playerFrameY = playerTop - core.playerHeight;
     end;
 end;
 

@@ -135,7 +135,11 @@ local function updateBar()
     frame.bar:SetValue(current, Enum.StatusBarInterpolation.ExponentialEaseOut);
     frame.costAnchor:SetMinMaxValues(0, max);
     frame.costAnchor:SetValue(current);
-    frame.text:SetText(AbbreviateNumbers(current));
+    if frame.resourceHovered then
+        frame.text:SetText(current);
+    else
+        frame.text:SetText(AbbreviateNumbers(current));
+    end;
 
     local predictedFraction = getCostFraction(predictedCostPercent, predictedCostFlat, max);
     if predictedFraction > 0 then
@@ -197,6 +201,7 @@ function core:CreatePrimaryBar(parent)
         includeText = true,
         fontSize = 14,
     });
+    frame.resourceHovered = false;
 
     if core.CreateResourceTicker then
         frame.resourceTicker = core:CreateResourceTicker(frame.bar);
@@ -232,7 +237,17 @@ function core:CreatePrimaryBar(parent)
     frame.spentCostFadeAlpha:SetFromAlpha(core.resourceCostHighlightConfig.fromAlpha);
     frame.spentCostFadeAlpha:SetToAlpha(core.resourceCostHighlightConfig.toAlpha);
     frame.spentCostFade:SetScript("OnFinished", clearSpentCost);
-    frame:HookScript("OnHide", clearAllCosts);
+    frame:HookScript("OnHide", function()
+        frame.resourceHovered = false;
+        clearAllCosts();
+    end);
+    frame:SetScript("OnUpdate", function(self)
+        local hovered = self:IsMouseOver();
+        if hovered ~= self.resourceHovered then
+            self.resourceHovered = hovered;
+            updateBar();
+        end;
+    end);
 
     frame:RegisterEvent("PLAYER_ENTERING_WORLD");
     frame:RegisterUnitEvent("PLAYER_SPECIALIZATION_CHANGED", "player");

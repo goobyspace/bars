@@ -409,6 +409,7 @@ local trackerBuilders = {
 
         local eclipseData = resourceData.ECLIPSE;
         local segmentWidth = (core.width - 2 * core.pixel) / eclipseData.maxStacks;
+        local segmentTexture = "Interface/Addons/Bars/assets/transparent four segment bar.png";
 
         for i = 1, eclipseData.maxStacks do
             local bars = frame:CreateTexture(nil, "OVERLAY");
@@ -419,17 +420,31 @@ local trackerBuilders = {
         end;
 
         tracker.container = createAuraTracker(eclipseData.buffSpellID, function(button)
-            local bar = createTrackerBar(button, "ECLIPSE",
-                "Interface/Addons/Bars/assets/transparent four segment bar.png");
+            local bar = createTrackerBar(button, "ECLIPSE", segmentTexture);
 
             button:SetApplicationBar(bar, {
                 maxApplications = eclipseData.maxStacks,
                 interpolation = Enum.StatusBarInterpolation.ExponentialEaseOut,
             });
 
+            local baseColor = core.resources.resourceColours.ECLIPSE;
+            local castColor = core.resources.resourceColours.ECLIPSECAST;
+            local starfireName = C_Spell.GetSpellName(eclipseData.starfireSpellID);
+
+            bar:RegisterUnitEvent("UNIT_SPELLCAST_START", "player");
+            bar:RegisterUnitEvent("UNIT_SPELLCAST_STOP", "player");
+            bar:RegisterUnitEvent("UNIT_SPELLCAST_FAILED", "player");
+            bar:RegisterUnitEvent("UNIT_SPELLCAST_INTERRUPTED", "player");
+            bar:SetScript("OnEvent", function()
+                local name = UnitCastingInfo("player");
+                local castingStarfire = name and not issecretvalue(name) and name == starfireName;
+                local color = castingStarfire and castColor or baseColor;
+                bar:SetStatusBarColor(color.r / 255, color.g / 255, color.b / 255);
+            end);
+
             local durationBar = CreateFrame("StatusBar", nil, button);
-            durationBar:SetStatusBarTexture("Interface/Addons/Bars/assets/transparent four segment bar.png");
-            durationBar:SetFrameLevel(button:GetFrameLevel() + 2);
+            durationBar:SetStatusBarTexture(segmentTexture);
+            durationBar:SetFrameLevel(button:GetFrameLevel() + 3);
             core:SetPixelSize(durationBar, core.width - 2 * core.pixel, 2 * core.pixel);
             core:SetPixelPoint(durationBar, "BOTTOM", button, "BOTTOM", 0, 0);
             durationBar:SetMinMaxValues(0, 1);
@@ -442,6 +457,20 @@ local trackerBuilders = {
                 direction = Enum.StatusBarTimerDirection.RemainingTime,
             });
         end);
+
+        -- stack count is secret so we cant recolour one segment directly
+        -- this bar sits on top and fills one stack less, leaving only the highest stack of the bar below visible
+        local mask = createAuraTracker(eclipseData.buffSpellID, function(button)
+            local bar = createTrackerBar(button, "ECLIPSE", segmentTexture);
+            bar:SetFrameLevel(button:GetFrameLevel() + 2);
+
+            button:SetApplicationBar(bar, {
+                minApplications = 1,
+                maxApplications = eclipseData.maxStacks + 1,
+                interpolation = Enum.StatusBarInterpolation.ExponentialEaseOut,
+            });
+        end);
+        table.insert(tracker.visuals, mask);
     end,
 
     ["ENRAGE"] = function(tracker)

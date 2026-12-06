@@ -31,6 +31,10 @@ function core:ShowCopyableText(text)
         copyFrame.edit = CreateFrame("EditBox", nil, scroll);
         copyFrame.edit:SetMultiLine(true);
         copyFrame.edit:SetFontObject("ChatFontNormal");
+        if core.thickMode then
+            local path, size, flags = copyFrame.edit:GetFont();
+            copyFrame.edit:SetFont(path, math.floor(size * core.fontScale / 1.5 + 0.5), flags);
+        end;
         copyFrame.edit:SetWidth(config.editWidth);
         copyFrame.edit:SetAutoFocus(false);
         copyFrame.edit:SetScript("OnEscapePressed", function()

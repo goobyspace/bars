@@ -31,6 +31,9 @@ function core:InitEventHandler(event, name)
     core.Debug = false;
 
     core.TRP = C_AddOns.IsAddOnLoaded("TotalRP3");
+    if core.isForever and NameUtil.IsPlayerMe("Alora", "Moonsong") then
+        core.thickMode = true;
+    end;
 
     core:InitializeBarFrames();
 end;

@@ -45,6 +45,7 @@ function core:CreateTotemTracker(parent)
 
         totem.cooldown = CreateFrame("Cooldown", nil, totem, "CooldownFrameTemplate");
         totem.cooldown:SetAllPoints();
+        core:SetThickCooldownFont(totem.cooldown);
         totem.cooldown:SetDrawEdge(false);
         totem.cooldown:Hide();
 

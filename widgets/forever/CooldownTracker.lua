@@ -8,6 +8,7 @@ local iconHeight = core.auraTrackerLayout.iconHeight;
 local spacing = core.auraTrackerLayout.minIconSpacing;
 local perRow = core.cooldownTrackerLayout.perRow;
 local pollInterval = 0.25;
+local genericItemCooldownMaxDuration = 2.5;
 
 local inventorySlots = {
     HEAD = 1, NECK = 2, SHOULDER = 3, BODY = 4, CHEST = 5, WAIST = 6, LEGS = 7, FEET = 8, WRIST = 9,
@@ -63,6 +64,7 @@ local function createButton(parent, entry, resourceOnly)
 
     button.cooldown = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate");
     button.cooldown:SetAllPoints();
+    core:SetThickCooldownFont(button.cooldown);
     button.cooldown:SetHideCountdownNumbers(entry.displayText == false);
     button.cooldown:SetDrawEdge(false);
 
@@ -132,6 +134,11 @@ local function updateButton(button)
     end;
 
     if button.itemID then
+        if core:IsSafeNumber(info.duration) and info.duration <= genericItemCooldownMaxDuration then
+            button.cooldown:Clear();
+            button.cooldownFallback:Hide();
+            return false, false;
+        end;
         if not issecretvalue(info.startTime) and not issecretvalue(info.duration) then
             button.cooldown:SetCooldown(info.startTime, info.duration, info.modRate);
         end;

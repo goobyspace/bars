@@ -6,6 +6,18 @@ function core:SetBarFont(fontString, fontSize)
     fontString:SetFont("Fonts\\FRIZQT__.TTF", math.floor((fontSize or 12) * (core.fontScale or 1) + 0.5), "OUTLINE");
 end;
 
+local cooldownFontCount = 0;
+
+function core:SetThickCooldownFont(cooldown)
+    if not core.thickMode then return; end;
+    local path, size, flags = cooldown:GetCountdownFontString():GetFont();
+    cooldownFontCount = cooldownFontCount + 1;
+    local fontName = "BarsThickCooldownFont" .. cooldownFontCount;
+    local font = CreateFont(fontName);
+    font:SetFont(path, math.floor(size * core.fontScale / 1.5 + 0.5), flags);
+    cooldown:SetCountdownFont(fontName);
+end;
+
 function core.Utils:FilterToNewArray(arr, func)
     local newArray = {};
     local newIndex = 1;

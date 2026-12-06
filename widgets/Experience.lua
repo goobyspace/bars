@@ -41,7 +41,7 @@ function core:CreateExperienceBar(parent)
         return;
     end;
 
-    local frame = core:CreateSimpleStatusBar("PlayerExperienceBar", parent, core.width, core.barBgHeight);
+    local frame = core:CreateSimpleStatusBar("PlayerExperienceBar", parent, core.width, core.standardBarBgHeight);
 
     frame.bar:SetStatusBarTexture("Interface/TargetingFrame/UI-StatusBar");
     frame.bar:SetStatusBarColor(core.colours.experience.r, core.colours.experience.g, core.colours.experience.b);

@@ -75,7 +75,7 @@ local function updateBar()
     end;
 end;
 
-function core:CreatePetFrame(parent)
+function core:CreatePetFrame(parent, swingTimer)
     frame = CreateFrame("Frame", "PetFrameContainer", parent, "SecureHandlerStateTemplate");
     core:SetPixelSize(frame, core:EvenPixels(core.width * 2 / 3), core.barBgHeight);
 
@@ -101,20 +101,23 @@ function core:CreatePetFrame(parent)
     frame.powerBg = powerFrame.bg;
     frame.powerBar = powerFrame.bar;
 
-    frame.name = frame:CreateFontString("PetNameText");
+    local textFrame = CreateFrame("Frame", nil, frame);
+    textFrame:SetFrameLevel(math.max(frame:GetFrameLevel() + 1, swingTimer and swingTimer:GetFrameLevel() + 2 or 0));
+
+    frame.name = textFrame:CreateFontString("PetNameText");
     frame.name:SetDrawLayer("OVERLAY", 1);
     frame.name:SetSize(barWidth * 0.6, core.barBgHeight);
     frame.name:SetPoint("BOTTOMRIGHT", frame.powerBg, "TOPRIGHT", 0, 0);
     frame.name:SetJustifyH("RIGHT");
     core:SetBarFont(frame.name, 8);
 
-    frame.hpText = frame:CreateFontString("PetHPText");
+    frame.hpText = textFrame:CreateFontString("PetHPText");
     frame.hpText:SetDrawLayer("OVERLAY", 1);
     frame.hpText:SetPoint("BOTTOMLEFT", frame.hpBg, "TOPLEFT", 0, 0);
     frame.hpText:SetJustifyH("LEFT");
     core:SetBarFont(frame.hpText, 8);
 
-    frame.powerText = frame:CreateFontString("PetPowerText");
+    frame.powerText = textFrame:CreateFontString("PetPowerText");
     frame.powerText:SetDrawLayer("OVERLAY", 1);
     frame.powerText:SetPoint("BOTTOMLEFT", frame.powerBg, "TOPLEFT", 0, 0);
     frame.powerText:SetJustifyH("LEFT");
